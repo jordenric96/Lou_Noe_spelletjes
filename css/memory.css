@@ -1,152 +1,474 @@
-/* MEMORY.CSS - SETUP & GAME STIJLEN */
-
-/* --- 1. SETUP SCHERM --- */
-.memory-setup {
-    display: flex; flex-direction: column;
-    height: 100%; width: 100%;
-    padding: 15px; box-sizing: border-box;
-    background: #E3F2FD;
-    overflow-y: auto; -webkit-overflow-scrolling: touch;
+/* === KINDVRIENDELIJKE FULL-SCREEN MEMORY WIZARD === */
+.mem-wiz {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    background: linear-gradient(145deg, #E3F2FD 0%, #FFF8E1 52%, #E8F5E9 100%);
+    display: flex;
+    flex-direction: column;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
+    box-sizing: border-box;
+    z-index: 1000;
+    font-family: 'Fredoka One', cursive, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    animation: memWizFadeIn 0.2s ease-out;
 }
 
-.setup-group {
-    background: white; border-radius: 20px;
-    padding: 15px; margin-bottom: 15px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-    width: 100%; box-sizing: border-box;
+.mem-fullscreen-game {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 900;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: border-box;
+    touch-action: manipulation;
 }
 
-h3 { margin: 0 0 10px 0; font-size: 1.1rem; color: #333; }
-
-/* Setup Knoppen */
-.name-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px; }
-.player-btn {
-    flex: 1; min-width: 70px;
-    background: #f0f0f0; border: 2px solid #ddd;
-    border-radius: 12px; padding: 10px 5px;
-    font-family: 'Fredoka One'; cursor: pointer;
-    transition: transform 0.2s; white-space: nowrap;
-}
-.player-btn.selected-pending {
-    background: #FFEB3B; border-color: #FF9800;
-    transform: scale(1.05); box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+@keyframes memWizFadeIn {
+    from { opacity: 0.7; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1); }
 }
 
-/* Kleuren Grid Setup */
-.color-grid-6 {
-    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
-    margin-top: 10px; width: 100%;
+/* Bovenbalk */
+.mem-wiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+    margin-bottom: 6px;
 }
-.color-dot {
-    width: 100% !important; aspect-ratio: 1 / 1; height: auto !important;
-    border-radius: 50%; border: 2px solid white;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2); cursor: pointer;
+
+.mem-wiz-back,
+.mem-wiz-fs {
+    background: #ffffff;
+    border: 3px solid #e0e0e0;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 1.05rem;
+    color: #333;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #d0d0d0;
     transition: transform 0.1s;
 }
-.color-dot:active { transform: scale(0.9); }
 
-/* Thema Grid Setup */
-.theme-grid-wrapper { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
-.theme-card-btn {
-    aspect-ratio: 4/3; background: white; border: 3px solid #eee;
-    border-radius: 12px; overflow: hidden;
-    position: relative; display: flex; flex-direction: column; cursor: pointer;
-}
-.theme-card-btn.selected {
-    border-color: #4CAF50; transform: scale(1.05);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-}
-.theme-img-container { width: 100%; height: 75%; }
-.theme-img-container img { width: 100%; height: 100%; object-fit: cover; }
-.theme-img-container div { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: #333; color: white; }
-.btn-label { height: 25%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; background: #fafafa; width: 100%; }
-
-/* Active players & Footer */
-#mem-active-players { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; min-height: 30px; }
-.bottom-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 20px; }
-.start-btn { width: 100%; padding: 15px; font-size: 1.2rem; border-radius: 15px; background: #4CAF50; color: white; border: none; font-family: 'Fredoka One'; box-shadow: 0 4px 0 #2E7D32; }
-.start-btn:disabled { background: #ccc; box-shadow: none; color: #666; }
-.tool-btn { border: none; background: #90A4AE; color: white; padding: 10px; border-radius: 10px; font-family: 'Fredoka One'; }
-
-
-/* --- 2. HET SPEL SCHERM --- */
-.memory-game-container { 
-    display: flex; flex-direction: column; align-items: center; 
-    width: 100%; height: 100%; 
-    background: linear-gradient(-45deg, #FFEB3B, #4CAF50, #2196F3, #9C27B0); 
-    background-size: 400% 400%; animation: gradientBG 15s ease infinite; 
-    padding: 10px; box-sizing: border-box; overflow: hidden; 
-}
-@keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-
-/* HEADER: SCOREBORD & ACTIEVE SPELER */
-.memory-header-row { 
-    width: 100%; max-width: 800px; 
-    display: flex; justify-content: center; 
-    align-items: flex-end; /* Zorgt dat de grote badge niet afsnijdt */
-    margin-bottom: 15px; padding-top: 10px;
-    z-index: 10; 
-    min-height: 70px; /* Ruimte voor de stuiterende vinger */
+.mem-wiz-back:active,
+.mem-wiz-fs:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #d0d0d0;
 }
 
-.score-board { 
-    display: flex; gap: 15px; /* Meer ruimte tussen spelers */
-    justify-content: center;
+.mem-wiz-spacer {
+    width: 48px;
+}
+
+.mem-wiz-dots {
+    display: flex;
+    gap: 10px;
     align-items: center;
-    background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(5px); 
-    padding: 10px 20px; border-radius: 40px; 
-    border: 2px solid rgba(255,255,255,0.4); 
 }
 
-.player-badge { 
-    padding: 5px 15px; border-radius: 20px; background: white; 
-    font-weight: bold; font-size: 1rem; white-space: nowrap;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
-    border: 3px solid transparent; 
-    opacity: 0.6; /* Standaard een beetje gedimd */
-    transform: scale(0.9);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+.mem-wiz-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.14);
+    transition: all 0.25s;
+}
+
+.mem-wiz-dot.done {
+    background: #66BB6A;
+}
+
+.mem-wiz-dot.active {
+    width: 30px;
+    border-radius: 999px;
+    background: #FF9800;
+}
+
+/* Vraagtitel & speler-slots */
+.mem-wiz-header {
+    text-align: center;
+    flex-shrink: 0;
+    margin: 4px 0 14px 0;
+}
+
+.mem-wiz-header h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 5vw, 2.7rem);
+    color: #263238;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.mem-wiz-slots {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.mem-wiz-slot {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.75);
+    border: 3px dashed #B0BEC5;
+    color: #607D8B;
+    font-size: 1rem;
+}
+
+.mem-wiz-slot.current {
+    border-color: #FF9800;
+    background: #FFF3E0;
+    color: #E65100;
+    transform: scale(1.06);
+}
+
+.mem-wiz-slot.filled {
+    border-style: solid;
+    border-color: #4CAF50;
+    background: #E8F5E9;
+    color: #2E7D32;
+}
+
+/* Hoofdgebied */
+.mem-wiz-body {
+    flex: 1;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 6px 4px 12px 4px;
+    box-sizing: border-box;
+}
+
+/* STAP 1: AANTAL SPELERS */
+.mem-wiz-count-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    width: 100%;
+    height: 100%;
+    max-height: 540px;
+}
+
+.mem-wiz-count-btn {
+    background: var(--btn-bg);
+    color: #ffffff;
+    border: 5px solid #ffffff;
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16);
+    font-family: inherit;
+    transition: transform 0.12s;
+}
+
+.mem-wiz-count-btn:active {
+    transform: scale(0.95);
+}
+
+.mem-wiz-count-num {
+    font-size: clamp(3rem, 10vw, 5.2rem);
+    line-height: 1;
+}
+
+.mem-wiz-count-icons {
+    font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+    letter-spacing: 2px;
+}
+
+.mem-wiz-count-label {
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    opacity: 0.95;
+}
+
+/* STAP 2: NAMEN */
+.mem-wiz-player-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.mem-wiz-player-btn {
     position: relative;
+    background: #ffffff;
+    border: 4px solid #e0e0e0;
+    border-radius: 24px;
+    padding: 16px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 0 #cfd8dc;
+    transition: transform 0.12s, border-color 0.15s;
 }
 
-/* DE ACTIEVE SPELER (Spotlight!) */
-.player-badge.active { 
-    transform: scale(1.3); /* Veel groter */
-    opacity: 1;
-    z-index: 20; 
-    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-    background: #fff;
-    margin: 0 10px; /* Beetje ruimte maken voor de vergroting */
+.mem-wiz-player-btn:active {
+    transform: scale(0.94);
 }
 
-/* Stuiterend vingertje boven de actieve speler */
-.player-badge.active::after {
-    content: '👇';
+.mem-wiz-player-btn.picked {
+    border-color: #4CAF50;
+    background: #E8F5E9;
+    box-shadow: 0 4px 0 #81C784;
+}
+
+.mem-wiz-emoji {
+    font-size: clamp(2.6rem, 7vw, 3.6rem);
+    line-height: 1.1;
+}
+
+.mem-wiz-name {
+    font-size: clamp(1.1rem, 3vw, 1.4rem);
+    color: #263238;
+}
+
+.mem-wiz-check {
     position: absolute;
-    top: -25px; left: 50%;
-    transform: translateX(-50%);
-    font-size: 1.5rem;
-    animation: bouncePoint 0.8s infinite alternate;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #4CAF50;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
 }
 
-@keyframes bouncePoint {
-    from { top: -25px; }
-    to { top: -35px; }
+.mem-wiz-custom-wrap {
+    margin-top: 16px;
 }
 
-/* GRID & KAARTEN */
-.memory-grid { display: grid; grid-template-columns: repeat(var(--grid-cols, 6), var(--card-size)); gap: 6px; justify-content: center; align-content: center; width: 100%; flex: 1; }
-.memory-card { position: relative; cursor: pointer; width: var(--card-size); height: var(--card-size); perspective: 1000px; }
-.memory-card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.4s; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-.memory-card.flipped .memory-card-inner { transform: rotateY(180deg); }
-.card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 10px; border: 2px solid white; overflow: hidden; background: white; }
-.card-front { background: linear-gradient(135deg, #ffffff, #f0f0f0); display: flex; justify-content: center; align-items: center; }
-.card-front img { width: 90%; height: 90%; object-fit: contain; }
-.card-back { transform: rotateY(180deg); background: white; }
-.card-back img { width: 100%; height: 100%; object-fit: cover; }
-.memory-card.matched .memory-card-inner { box-shadow: 0 0 10px #FFD700; border-color: #FFD700; animation: popWin 0.4s ease-out; }
-@keyframes popWin { 0% { transform: rotateY(180deg) scale(1); } 50% { transform: rotateY(180deg) scale(1.15); } 100% { transform: rotateY(180deg) scale(1); } }
+.mem-wiz-custom-toggle {
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px dashed #90A4AE;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-family: inherit;
+    font-size: 1rem;
+    color: #546E7A;
+    cursor: pointer;
+}
 
-/* FOOTER */
-.memory-footer { width: 100%; display: flex; justify-content: center; padding-top: 5px; }
-.mini-back-btn { background: rgba(0,0,0,0.2); color: white; border: none; padding: 5px 15px; border-radius: 15px; font-size: 0.8rem; font-family: 'Fredoka One'; cursor: pointer; }
+.mem-wiz-custom-box {
+    display: flex;
+    gap: 8px;
+}
+
+.mem-wiz-custom-box input {
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 3px solid #4CAF50;
+    font-family: inherit;
+    font-size: 1.1rem;
+    width: 180px;
+}
+
+.mem-wiz-custom-ok {
+    padding: 12px 22px;
+    border-radius: 16px;
+    border: none;
+    background: #4CAF50;
+    color: #fff;
+    font-family: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+/* STAP 3: KLEUREN */
+.mem-wiz-color-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: 640px;
+    place-items: center;
+}
+
+@media (max-width: 520px) {
+    .mem-wiz-color-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+    }
+}
+
+.mem-wiz-color-btn {
+    width: min(24vw, 120px);
+    height: min(24vw, 120px);
+    border-radius: 50%;
+    border: 6px solid #ffffff;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s;
+}
+
+.mem-wiz-color-btn:active:not(:disabled) {
+    transform: scale(0.9);
+}
+
+.mem-wiz-color-btn.taken {
+    opacity: 0.35;
+    cursor: default;
+    box-shadow: none;
+}
+
+.mem-wiz-color-owner {
+    font-size: 2.2rem;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+}
+
+/* STAP 4: THEMA */
+.mem-wiz-step-4 .mem-wiz-body {
+    justify-content: flex-start;
+}
+
+.mem-wiz-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 14px;
+    width: 100%;
+    padding-bottom: 16px;
+}
+
+.mem-wiz-theme-btn {
+    background: #ffffff;
+    border: 4px solid #ffffff;
+    border-radius: 22px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12);
+    transition: transform 0.12s, border-color 0.15s;
+}
+
+.mem-wiz-theme-btn:active {
+    transform: scale(0.95);
+}
+
+.mem-wiz-theme-btn.selected {
+    border-color: #FF9800;
+    background: #FFF8E1;
+}
+
+.mem-wiz-theme-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f5f5;
+}
+
+.mem-wiz-theme-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mem-wiz-theme-label {
+    font-size: 1.05rem;
+    color: #263238;
+}
+
+/* STAP 5: START SCHERM */
+.mem-wiz-ready {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    width: 100%;
+}
+
+.mem-wiz-ready-theme {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: #ffffff;
+    padding: 14px;
+    border-radius: 28px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.mem-wiz-ready-theme img {
+    width: min(44vw, 180px);
+    height: min(44vw, 180px);
+    object-fit: cover;
+    border-radius: 20px;
+}
+
+.mem-wiz-ready-theme span {
+    font-size: 1.4rem;
+    color: #263238;
+}
+
+.mem-wiz-ready-players {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.mem-wiz-ready-pill {
+    padding: 12px 22px;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 1.35rem;
+    border: 4px solid #ffffff;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+}
+
+.mem-wiz-start-btn {
+    background: linear-gradient(180deg, #66BB6A 0%, #43A047 100%);
+    color: #ffffff;
+    border: 6px solid #ffffff;
+    border-radius: 999px;
+    padding: 22px 56px;
+    font-family: inherit;
+    font-size: clamp(1.9rem, 6vw, 2.8rem);
+    cursor: pointer;
+    box-shadow: 0 10px 0 #2E7D32, 0 16px 30px rgba(46, 125, 50, 0.35);
+    animation: memPulseStart 1.4s infinite ease-in-out;
+}
+
+.mem-wiz-start-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 4px 0 #2E7D32;
+}
+
+@keyframes memPulseStart {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.06); }
+}
