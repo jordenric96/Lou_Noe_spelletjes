@@ -721,3 +721,193 @@ function memUpdateActiveBadgeColor() {
         }
     });
 }
+
+/* =========================================================
+   3. EXTRA WIZARD-STIJLEN VOOR OVERIGE SPELLETJES
+   ========================================================= */
+
+/* Voorkom afknippen bovenaan bij veel tegels op kleinere schermen */
+.mem-wiz-body {
+    justify-content: flex-start;
+}
+.mem-wiz-body > *:first-child {
+    margin-top: auto;
+}
+.mem-wiz-body > *:last-child {
+    margin-bottom: auto;
+}
+
+/* 3 grote gekleurde niveau- / doelkaarten (Vang ze, Puzzel, 4 op een Rij) */
+.mem-wiz-level-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 820px;
+}
+
+@media (max-width: 600px) {
+    .mem-wiz-level-grid {
+        grid-template-columns: 1fr;
+        max-width: 380px;
+        gap: 14px;
+    }
+}
+
+.mem-wiz-level-btn {
+    background: var(--btn-bg, #42A5F5);
+    color: #ffffff;
+    border: 5px solid #ffffff;
+    border-radius: 28px;
+    padding: 24px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16);
+    transition: transform 0.12s;
+}
+
+.mem-wiz-level-btn:active {
+    transform: scale(0.95);
+}
+
+.mem-wiz-level-big {
+    font-size: clamp(2.6rem, 8vw, 4.2rem);
+    line-height: 1;
+}
+
+.mem-wiz-level-title {
+    font-size: clamp(1.3rem, 3.8vw, 1.8rem);
+}
+
+.mem-wiz-level-sub {
+    font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+    opacity: 0.92;
+}
+
+/* Ronde gekleurde chips voor 4 op een Rij */
+.mem-wiz-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 14px;
+    width: 100%;
+    padding-bottom: 16px;
+    place-items: center;
+}
+
+.mem-wiz-chip-btn {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    border: 5px solid #ffffff;
+    padding: 6px;
+    box-sizing: border-box;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+    transition: transform 0.12s;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mem-wiz-chip-btn:active {
+    transform: scale(0.9);
+}
+
+.mem-wiz-chip-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+/* VS-overzicht voor 4 op een Rij startscherm */
+.mem-wiz-vs-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 4vw, 32px);
+    flex-wrap: wrap;
+}
+
+.mem-wiz-vs-card {
+    background: #ffffff;
+    border: 5px solid var(--p-color, #42A5F5);
+    border-radius: 26px;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 120px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+}
+
+.mem-wiz-vs-chip {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    padding: 5px;
+    border: 4px solid #ffffff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+}
+
+.mem-wiz-vs-chip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.mem-wiz-vs-name {
+    font-size: 1.35rem;
+    color: var(--p-color, #263238);
+}
+
+.mem-wiz-vs-badge {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    color: #FF9800;
+    text-shadow: 0 2px 0 #ffffff;
+}
+
+/* Wit blad kaart (Tekenen) & laadstatus */
+.mem-wiz-blank-icon {
+    font-size: 3.4rem;
+    background: #ffffff;
+    border: 3px dashed #CFD8DC;
+}
+
+.mem-wiz-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.5rem;
+    color: #37474F;
+    text-align: center;
+    padding: 24px;
+}
+
+.mem-wiz-refresh-btn {
+    margin-top: 14px;
+    background: #ffffff;
+    border: 3px solid #FF9800;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-family: inherit;
+    font-size: 1.05rem;
+    color: #E65100;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #FFE0B2;
+}
+
+.mem-wiz-refresh-btn:active {
+    transform: translateY(2px);
+}
