@@ -1,4 +1,6 @@
-/* === KINDVRIENDELIJKE FULL-SCREEN MEMORY WIZARD === */
+/* =========================================================
+   1. KINDVRIENDELIJKE FULL-SCREEN MEMORY WIZARD
+   ========================================================= */
 .mem-wiz {
     position: fixed;
     inset: 0;
@@ -16,18 +18,6 @@
     -webkit-user-select: none;
     touch-action: manipulation;
     animation: memWizFadeIn 0.2s ease-out;
-}
-
-.mem-fullscreen-game {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    z-index: 900;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    box-sizing: border-box;
-    touch-action: manipulation;
 }
 
 @keyframes memWizFadeIn {
@@ -380,6 +370,12 @@
     background: #FFF8E1;
 }
 
+.mem-wiz-theme-btn.locked {
+    opacity: 0.45;
+    filter: grayscale(1);
+    cursor: not-allowed;
+}
+
 .mem-wiz-theme-img {
     width: 100%;
     aspect-ratio: 1 / 1;
@@ -471,4 +467,161 @@
 @keyframes memPulseStart {
     0%, 100% { transform: scale(1); }
     50%      { transform: scale(1.06); }
+}
+
+/* =========================================================
+   2. MEMORY SPELBORD (FULL-SCREEN)
+   ========================================================= */
+.memory-game-container,
+.mem-fullscreen-game {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 900;
+    background: linear-gradient(145deg, #E3F2FD 0%, #FFF8E1 52%, #E8F5E9 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+    box-sizing: border-box;
+    font-family: 'Fredoka One', cursive, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+/* Scorebord bovenaan */
+.memory-header-row {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 4px 0;
+}
+
+.score-board {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.player-badge {
+    background: #ffffff;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: clamp(0.95rem, 2.8vw, 1.2rem);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    opacity: 0.72;
+}
+
+.player-badge span {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+
+.player-badge.active {
+    opacity: 1;
+    transform: scale(1.08);
+    background: #ffffff;
+}
+
+/* Kaarten-grid */
+.memory-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--grid-cols, 6), var(--card-size, 75px));
+    gap: 6px;
+    justify-content: center;
+    align-content: center;
+    margin: auto;
+}
+
+.memory-card {
+    width: var(--card-size, 75px);
+    height: var(--card-size, 75px);
+    perspective: 900px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.memory-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.memory-card.flipped .memory-card-inner {
+    transform: rotateY(180deg);
+}
+
+.card-front,
+.card-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 12px;
+    overflow: hidden;
+    box-sizing: border-box;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+}
+
+.card-front {
+    background: #ffffff;
+    border: 3px solid #ffffff;
+}
+
+.card-back {
+    transform: rotateY(180deg);
+    background: #ffffff;
+    border: 4px solid #ffffff;
+}
+
+.card-front img,
+.card-back img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.memory-card.matched .card-back {
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.18);
+}
+
+/* Footer onderaan */
+.memory-footer {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    padding-top: 4px;
+}
+
+.mini-back-btn {
+    background: #ffffff;
+    border: 3px solid #e0e0e0;
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: #333;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #cfd8dc;
+}
+
+.mini-back-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #cfd8dc;
 }
