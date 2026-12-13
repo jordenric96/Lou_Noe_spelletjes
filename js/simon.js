@@ -1,116 +1,227 @@
-// SIMON.JS - FIREBASE EDITIE (Correcte Spelers & Audio)
-console.log("Simon.js geladen (Fixed)...");
+// SIMON.JS - KINDVRIENDELIJKE FULL-SCREEN WIZARD + FIREBASE EDITIE
+console.log("Simon.js geladen (Wizard)...");
 
 let simonState = {
     sequence: [],
     playerSequence: [],
     level: 0,
-    isActive: false, 
-    theme: 'mario', 
+    isActive: false,
+    theme: 'bluey',
     currentPlayer: null,
-    // Frequenties: Groen (E4), Rood (A3), Geel (C#4), Blauw (E3)
-    frequencies: [329.63, 261.63, 220.00, 164.81] 
+    currentEmoji: '🌟',
+    seqInterval: null,
+    roundTimeout: null,
+    frequencies: [329.63, 261.63, 220.00, 164.81]
 };
 
-// Haal thema's op uit Memory config (of fallback)
-const getThemes = () => (typeof memThemes !== 'undefined') ? memThemes : {
-    'mario': { path: 'assets/images/memory/mario/', ext: 'png', locked: false },
-    'pokemon': { path: 'assets/images/memory/pokemon/', ext: 'png', locked: false }
+let simonWiz = {
+    step: 1, // 1: speler, 2: thema, 3: start
+    showCustomInput: false,
+    busy: false
 };
 
-// --- 1. SETUP SCHERM ---
+const getSimonThemes = () => (typeof memThemes !== 'undefined') ? memThemes : {
+    'mario':   { label: 'Mario',   path: 'assets/images/memory/mario/',   extension: 'png', locked: false },
+    'pokemon': { label: 'Pokémon', path: 'assets/images/memory/pokemon/', extension: 'png', locked: false }
+};
+
+const getSimonPlayers = () => (typeof memDefaultPlayers !== 'undefined') ? memDefaultPlayers : [
+    { name: 'Lou', emoji: '👦🏻' }, { name: 'Noé', emoji: '👶🏼' },
+    { name: 'Oliver', emoji: '👦🏼' }, { name: 'Manon', emoji: '👧🏼' },
+    { name: 'Lore', emoji: '👩🏻' }, { name: 'Jorden', emoji: '🧔🏻' },
+    { name: 'Bert', emoji: '👨🏻' }, { name: 'Karen', emoji: '👱🏼‍♀️' },
+    { name: 'Vince', emoji: '👩🏽‍🦱' }, { name: 'Fran', emoji: '👩🏻' }
+];
+
+function simonEsc(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+}
+
+function simonPlay(s) { if (typeof playSound === 'function') playSound(s); }
+
+// --- 1. FULL-SCREEN WIZARD ---
 function startSimonGame() {
-    const board = document.getElementById('game-board');
+    stopSimonGame();
     simonState.currentPlayer = null;
+    simonState.currentEmoji = '🌟';
 
-    // Genereer Thema Knoppen
-    const themes = getThemes();
-    let themeButtonsHTML = '';
-    
-    Object.keys(themes).forEach(key => {
-        const t = themes[key];
-        if (!t.isMix && !t.locked) {
-            const isSelected = simonState.theme === key ? 'selected' : '';
-            const imgIcon = `${t.path}cover.png`; 
-            const fallbackIcon = `${t.path}1.${t.extension}`;
-            
-            themeButtonsHTML += `
-                <button class="option-btn ${isSelected}" onclick="setSimonTheme('${key}', this)">
-                    <img src="${imgIcon}" onerror="this.src='${fallbackIcon}'">
-                    <span class="btn-label" style="font-size:0.7rem; text-transform:capitalize;">${key}</span>
+    const themes = getSimonThemes();
+    if (!themes[simonState.theme] || themes[simonState.theme].isMix) {
+        simonState.theme = Object.keys(themes).find(k => !themes[k].isMix && !themes[k].locked) || 'mario';
+    }
+
+    simonWiz = { step: 1, showCustomInput: false, busy: false };
+    simonRenderWizard();
+}
+
+function simonRenderWizard() {
+    const board = document.getElementById('game-board');
+    if (!board) return;
+
+    const canFs = Boolean(document.documentElement.requestFullscreen);
+    const dots = [1, 2, 3].map(n =>
+        `<span class="mem-wiz-dot ${n === simonWiz.step ? 'active' : (n < simonWiz.step ? 'done' : '')}"></span>`
+    ).join('');
+
+    let titleHTML = '';
+    let bodyHTML = '';
+
+    if (simonWiz.step === 1) {
+        titleHTML = 'Wie speelt er Simon?';
+        const cards = getSimonPlayers().map(p => `
+            <button class="mem-wiz-player-btn ${simonState.currentPlayer === p.name ? 'picked' : ''}"
+                    onclick="simonPickPlayer('${p.name}', '${p.emoji}')">
+                <span class="mem-wiz-emoji">${p.emoji}</span>
+                <span class="mem-wiz-name">${p.name}</span>
+            </button>
+        `).join('');
+
+        const customArea = simonWiz.showCustomInput
+            ? `<div class="mem-wiz-custom-box">
+                   <input type="text" id="simon-custom-name" placeholder="Typ een naam..." maxlength="14"
+                          onkeydown="if(event.key==='Enter') simonAddCustomPlayer()">
+                   <button class="mem-wiz-custom-ok" onclick="simonAddCustomPlayer()">OK</button>
+               </div>`
+            : `<button class="mem-wiz-custom-toggle" onclick="simonToggleCustom()">➕ Andere naam</button>`;
+
+        bodyHTML = `
+            <div class="mem-wiz-player-grid">${cards}</div>
+            <div class="mem-wiz-custom-wrap">${customArea}</div>
+        `;
+    } else if (simonWiz.step === 2) {
+        titleHTML = 'Welke plaatjes wil je?';
+        const themes = getSimonThemes();
+        const themeCards = Object.keys(themes).filter(k => !themes[k].isMix && !themes[k].locked).map(key => {
+            const t = themes[key];
+            const label = t.label || (key.charAt(0).toUpperCase() + key.slice(1));
+            const cover = `${t.path}cover.png`;
+            const fallback = `${t.path}1.${t.extension || 'png'}`;
+            return `
+                <button class="mem-wiz-theme-btn ${simonState.theme === key ? 'selected' : ''}"
+                        onclick="simonPickTheme('${key}', this)">
+                    <div class="mem-wiz-theme-img">
+                        <img src="${cover}" alt="${label}" onerror="this.src='${fallback}'">
+                    </div>
+                    <div class="mem-wiz-theme-label">${label}</div>
                 </button>
             `;
-        }
-    });
+        }).join('');
+
+        bodyHTML = `<div class="mem-wiz-theme-grid">${themeCards}</div>`;
+    } else {
+        const themes = getSimonThemes();
+        const t = themes[simonState.theme];
+        const label = t.label || simonState.theme;
+        titleHTML = 'Klaar om te spelen?';
+
+        bodyHTML = `
+            <div class="mem-wiz-ready">
+                <div class="mem-wiz-ready-theme">
+                    <img src="${t.path}cover.png" alt="${label}" onerror="this.src='${t.path}1.${t.extension || 'png'}'">
+                    <span>${label}</span>
+                </div>
+                <div class="mem-wiz-ready-players">
+                    <div class="mem-wiz-ready-pill" style="background:#AB47BC">
+                        ${simonState.currentEmoji} ${simonEsc(simonState.currentPlayer)}
+                    </div>
+                </div>
+                <button class="mem-wiz-start-btn" onclick="initSimon()">💡 START!</button>
+            </div>
+        `;
+    }
 
     board.innerHTML = `
-        <div class="simon-setup">
-            <div class="setup-group">
-                <h3>1. Wie gaat er spelen?</h3>
-                <div class="name-row">
-                    <button class="player-btn" onclick="simonSelectPlayer('Lou', this)">👦🏻<br>Lou</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Noé', this)">👶🏼<br>Noé</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Oliver', this)">👦🏼<br>Oliver</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Manon', this)">👧🏼<br>Manon</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Lore', this)">👩🏻<br>Lore</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Jorden', this)">🧔🏻<br>Jorden</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Bert', this)">👨🏻<br>Bert</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Karen', this)">👩🏼<br>Karen</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Vince', this)">👩🏽‍🦱<br>Vince</button>
-                    <button class="player-btn" onclick="simonSelectPlayer('Fran', this)">👩🏻<br>Fran</button>
-                </div>
+        <div class="mem-wiz">
+            <div class="mem-wiz-top">
+                <button class="mem-wiz-back" onclick="simonWizardBack()">
+                    ${simonWiz.step === 1 ? '🏠 Menu' : '⬅️ Terug'}
+                </button>
+                <div class="mem-wiz-dots">${dots}</div>
+                ${canFs
+                    ? `<button class="mem-wiz-fs" onclick="if(typeof memToggleFullscreen==='function') memToggleFullscreen()">⛶</button>`
+                    : `<div class="mem-wiz-spacer"></div>`}
             </div>
-
-            <div class="setup-group">
-                <h3>2. Kies Thema</h3>
-                <div class="option-grid">
-                    ${themeButtonsHTML}
-                </div>
-            </div>
-
-            <div class="bottom-actions">
-                <button id="simon-start-btn" class="start-btn" onclick="initSimon()" disabled>KIES NAAM...</button>
-                <button class="tool-btn" onclick="location.reload()">⬅ Menu</button>
-            </div>
+            <div class="mem-wiz-header"><h2>${titleHTML}</h2></div>
+            <div class="mem-wiz-body">${bodyHTML}</div>
         </div>
     `;
+
+    if (simonWiz.step === 1 && simonWiz.showCustomInput) {
+        const inp = document.getElementById('simon-custom-name');
+        if (inp) inp.focus();
+    }
 }
 
-function simonSelectPlayer(name, btn) {
-    if(typeof playSound === 'function') playSound('click');
+function simonPickPlayer(name, emoji) {
+    if (simonWiz.busy) return;
+    simonPlay('pop');
+    simonWiz.busy = true;
     simonState.currentPlayer = name;
-    
-    // Visuele update
-    document.querySelectorAll('.player-btn').forEach(b => b.classList.remove('selected-pending'));
-    btn.classList.add('selected-pending');
-    
-    // Knop aanzetten
-    const startBtn = document.getElementById('simon-start-btn');
-    if(startBtn) { startBtn.disabled = false; startBtn.innerText = "START SPEL ▶"; }
+    simonState.currentEmoji = emoji || '🌟';
+    simonWiz.showCustomInput = false;
+    setTimeout(() => {
+        simonWiz.step = 2;
+        simonWiz.busy = false;
+        simonRenderWizard();
+    }, 200);
 }
 
-function setSimonTheme(t, btn) {
-    if(typeof playSound === 'function') playSound('click');
-    simonState.theme = t;
-    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
+function simonToggleCustom() {
+    simonPlay('click');
+    simonWiz.showCustomInput = true;
+    simonRenderWizard();
+}
+
+function simonAddCustomPlayer() {
+    const inp = document.getElementById('simon-custom-name');
+    if (!inp) return;
+    const name = inp.value.trim();
+    if (name) simonPickPlayer(name, '🌟');
+}
+
+function simonPickTheme(key, btn) {
+    if (simonWiz.busy) return;
+    simonPlay('pop');
+    simonWiz.busy = true;
+    simonState.theme = key;
+    document.querySelectorAll('.mem-wiz-theme-btn').forEach(b => b.classList.remove('selected'));
+    if (btn) btn.classList.add('selected');
+    setTimeout(() => {
+        simonWiz.step = 3;
+        simonWiz.busy = false;
+        simonRenderWizard();
+    }, 220);
+}
+
+function simonWizardBack() {
+    if (simonWiz.busy) return;
+    simonPlay('click');
+    if (simonWiz.step === 1) { location.reload(); return; }
+    simonWiz.step--;
+    simonWiz.showCustomInput = false;
+    simonRenderWizard();
 }
 
 // --- 2. GAME LOGICA ---
 function initSimon() {
+    stopSimonGame();
+    simonPlay('win');
     const board = document.getElementById('game-board');
-    const themes = getThemes();
+    const themes = getSimonThemes();
     const t = themes[simonState.theme];
-    
+    const ext = t.extension || 'png';
+
     let buttons = '';
-    for(let i=0; i<4; i++) {
-        const imgSrc = `${t.path}${i+1}.${t.extension}`;
+    for (let i = 0; i < 4; i++) {
+        const imgSrc = `${t.path}${i + 1}.${ext}`;
         buttons += `
             <button class="simon-btn" id="sb-${i}" onclick="handleClick(${i})">
-                <div style="position:absolute; top:10%; left:10%; width:80%; height:80%; 
-                            background-image:url('${imgSrc}'); 
-                            background-size:contain; background-repeat:no-repeat; background-position:center; 
-                            opacity:0.8;"></div>
+                <div style="position:absolute; top:10%; left:10%; width:80%; height:80%;
+                            background-image:url('${imgSrc}');
+                            background-size:contain; background-repeat:no-repeat; background-position:center;
+                            opacity:0.85;"></div>
             </button>`;
     }
 
@@ -121,43 +232,50 @@ function initSimon() {
                 <div class="simon-message" id="s-msg">Let op!</div>
             </div>
             <div class="simon-board">${buttons}</div>
-            <button class="tool-btn" style="margin-top:20px; width:auto;" onclick="startSimonGame()">Stoppen</button>
+            <button class="tool-btn" style="margin-top:20px; width:auto;" onclick="startSimonGame()">⬅ Stoppen</button>
         </div>
     `;
-    
+
     simonState.sequence = [];
     simonState.level = 0;
-    setTimeout(nextRound, 1000);
+    simonState.roundTimeout = setTimeout(nextRound, 900);
 }
 
 function nextRound() {
     simonState.level++;
     simonState.playerSequence = [];
     simonState.isActive = false;
-    
-    document.getElementById('s-score').innerText = simonState.level;
-    document.getElementById('s-msg').innerText = "Kijk goed...";
-    
-    simonState.sequence.push(Math.floor(Math.random()*4));
+
+    const scoreEl = document.getElementById('s-score');
+    const msgEl = document.getElementById('s-msg');
+    if (!scoreEl || !msgEl) return;
+
+    scoreEl.innerText = simonState.level;
+    msgEl.innerText = "Kijk goed...";
+
+    simonState.sequence.push(Math.floor(Math.random() * 4));
     playSequence();
 }
 
 function playSequence() {
     let i = 0;
-    const interval = setInterval(() => {
+    if (simonState.seqInterval) clearInterval(simonState.seqInterval);
+    simonState.seqInterval = setInterval(() => {
         activateButton(simonState.sequence[i]);
         i++;
         if (i >= simonState.sequence.length) {
-            clearInterval(interval);
+            clearInterval(simonState.seqInterval);
+            simonState.seqInterval = null;
             simonState.isActive = true;
-            document.getElementById('s-msg').innerText = "Jij!";
+            const msgEl = document.getElementById('s-msg');
+            if (msgEl) msgEl.innerText = "Jij!";
         }
     }, 800);
 }
 
 function activateButton(index) {
     const btn = document.getElementById(`sb-${index}`);
-    if(btn) {
+    if (btn) {
         btn.classList.add('lit');
         playSimonTone(index);
         setTimeout(() => btn.classList.remove('lit'), 400);
@@ -165,37 +283,35 @@ function activateButton(index) {
 }
 
 function handleClick(index) {
-    if(!simonState.isActive) return;
-    
+    if (!simonState.isActive) return;
+
     activateButton(index);
     simonState.playerSequence.push(index);
-    
+
     const currentStep = simonState.playerSequence.length - 1;
-    
-    // FOUT
     if (simonState.playerSequence[currentStep] !== simonState.sequence[currentStep]) {
         gameOver();
         return;
     }
-    
-    // RONDE KLAAR
+
     if (simonState.playerSequence.length === simonState.sequence.length) {
         simonState.isActive = false;
-        document.getElementById('s-msg').innerText = "Goed zo!";
-        setTimeout(nextRound, 1000);
+        const msgEl = document.getElementById('s-msg');
+        if (msgEl) msgEl.innerText = "Goed zo!";
+        simonState.roundTimeout = setTimeout(nextRound, 1000);
     }
 }
 
 function gameOver() {
-    simonState.isActive = false;
-    document.getElementById('s-msg').innerText = "Fout!";
-    
-    // Foutgeluid
+    stopSimonGame();
+    const msgEl = document.getElementById('s-msg');
+    if (msgEl) msgEl.innerText = "Fout!";
+
     if (typeof audioCtx !== 'undefined') {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.type = 'sawtooth'; 
+        osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(150, audioCtx.currentTime);
         gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
         gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
@@ -203,47 +319,46 @@ function gameOver() {
     }
 
     const finalScore = Math.max(0, simonState.level - 1);
-    
-    // OPSLAAN (Als saveSoloScore bestaat in main.js)
-    if(typeof saveSoloScore === 'function') {
-        // We gebruiken 'clicks' veld om het Level op te slaan
+
+    if (typeof saveSoloScore === 'function') {
         saveSoloScore('simon', simonState.currentPlayer, 'normal', null, finalScore);
     }
-    
+
     setTimeout(() => {
-        if(typeof showWinnerModal === 'function') {
+        if (typeof showWinnerModal === 'function') {
             showWinnerModal(simonState.currentPlayer, {
                 rank: null,
                 time: "Level " + finalScore,
-                clicks: "Memory"
+                clicks: "Simon"
             });
         }
     }, 1000);
 }
 
 function playSimonTone(index) {
-    if (typeof audioCtx === 'undefined' || audioCtx.state === 'suspended') {
-        if(typeof audioCtx !== 'undefined') audioCtx.resume();
-        return;
-    }
+    if (typeof audioCtx === 'undefined') return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
 
     const osc = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
-    
+
     osc.connect(gainNode);
     gainNode.connect(audioCtx.destination);
-    
+
     const freq = simonState.frequencies[index] || 440;
-    
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    
+
     gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
     gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
     gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-    
+
     osc.start(audioCtx.currentTime);
     osc.stop(audioCtx.currentTime + 0.4);
 }
 
-function stopSimonGame() { simonState.isActive = false; }
+function stopSimonGame() {
+    simonState.isActive = false;
+    if (simonState.seqInterval) { clearInterval(simonState.seqInterval); simonState.seqInterval = null; }
+    if (simonState.roundTimeout) { clearTimeout(simonState.roundTimeout); simonState.roundTimeout = null; }
+}
