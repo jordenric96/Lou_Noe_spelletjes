@@ -57,6 +57,7 @@ const memThemes = {
     'wildedieren': { label: 'Wilde dieren', locked: false, extension: 'png', path: 'assets/images/memory/wildedieren/' },
     'ijsjes':      { label: 'IJsjes',       locked: false, extension: 'png', path: 'assets/images/memory/ijsjes/' },
     'hotwheels':   { label: 'Hot Wheels',   locked: false, extension: 'png', path: 'assets/images/memory/hotwheels/' },
+      'Bluey':   { label: 'Bluey',   locked: false, extension: 'png', path: 'assets/images/memory/Bluey/' },
     'mix':         { label: 'Mix',          locked: false, extension: 'png', path: '', isMix: true }
 };
 
