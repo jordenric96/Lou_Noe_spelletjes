@@ -1,99 +1,80 @@
-// TEKENEN.JS - SMART PALETTE MET HOOG CONTRAST
-console.log("Tekenen.js geladen (High Contrast Colors)...");
+// TEKENEN.JS - KINDVRIENDELIJKE FULL-SCREEN WIZARD + SMART PALETTE
+console.log("Tekenen.js geladen (Wizard)...");
 
 let drawState = {
     isDrawing: false,
     color: '#000000', lineWidth: 5, lastX: 0, lastY: 0,
     player: null,
-    selectedImageSrc: null, 
+    playerEmoji: '🌟',
+    selectedTheme: null,
+    selectedImageSrc: null,
     smartPalette: []
 };
 
-// Reserve kleuren (voor als het plaatje te saai is)
+let drawWiz = {
+    step: 1, // 1: naam, 2: wit blad of thema, 3: plaatje, 4: start
+    showCustomInput: false,
+    busy: false
+};
+
 const defaultPalette = [
-    '#F44336', '#2196F3', '#4CAF50', '#FFEB3B', '#FF9800', 
+    '#F44336', '#2196F3', '#4CAF50', '#FFEB3B', '#FF9800',
     '#9C27B0', '#795548', '#00BCD4', '#E91E63', '#CDDC39'
 ];
 
-// --- HULP: BEREKEN VERSCHIL TUSSEN 2 KLEUREN ---
-function getHexDiff(hex1, hex2) {
-    const r1 = parseInt(hex1.substring(1,3), 16);
-    const g1 = parseInt(hex1.substring(3,5), 16);
-    const b1 = parseInt(hex1.substring(5,7), 16);
+const getDrawPlayers = () => (typeof memDefaultPlayers !== 'undefined') ? memDefaultPlayers : [
+    { name: 'Lou', emoji: '👦🏻' }, { name: 'Noé', emoji: '👶🏼' },
+    { name: 'Oliver', emoji: '👦🏼' }, { name: 'Manon', emoji: '👧🏼' },
+    { name: 'Lore', emoji: '👩🏻' }, { name: 'Jorden', emoji: '🧔🏻' },
+    { name: 'Bert', emoji: '👨🏻' }, { name: 'Karen', emoji: '👱🏼‍♀️' },
+    { name: 'Vince', emoji: '👩🏽‍🦱' }, { name: 'Fran', emoji: '👩🏻' }
+];
 
-    const r2 = parseInt(hex2.substring(1,3), 16);
-    const g2 = parseInt(hex2.substring(3,5), 16);
-    const b2 = parseInt(hex2.substring(5,7), 16);
-
-    // Eenvoudige afstandsformule (Euclidean distance)
-    return Math.sqrt(Math.pow(r1-r2, 2) + Math.pow(g1-g2, 2) + Math.pow(b1-b2, 2));
+function drawEsc(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
 }
 
+function drawPlay(s) { if (typeof playSound === 'function') playSound(s); }
+
 // --- 1. KLEUR EXTRACTIE ---
+function getHexDiff(hex1, hex2) {
+    const r1 = parseInt(hex1.substring(1, 3), 16), g1 = parseInt(hex1.substring(3, 5), 16), b1 = parseInt(hex1.substring(5, 7), 16);
+    const r2 = parseInt(hex2.substring(1, 3), 16), g2 = parseInt(hex2.substring(3, 5), 16), b2 = parseInt(hex2.substring(5, 7), 16);
+    return Math.sqrt(Math.pow(r1 - r2, 2) + Math.pow(g1 - g2, 2) + Math.pow(b1 - b2, 2));
+}
+
 function extractColors(imgSrc) {
     return new Promise((resolve) => {
         const img = new Image(); img.src = imgSrc; img.crossOrigin = "Anonymous";
         img.onload = () => {
             const c = document.createElement('canvas'); const ctx = c.getContext('2d');
-            // Klein maken voor snelheid
             const scale = Math.min(1, 100 / Math.max(img.width, img.height));
             c.width = img.width * scale; c.height = img.height * scale;
             ctx.drawImage(img, 0, 0, c.width, c.height);
-            
+
             try {
                 const data = ctx.getImageData(0, 0, c.width, c.height).data;
                 const colorCounts = {};
-                
-                // 1. Alle pixels tellen
                 for (let i = 0; i < data.length; i += 4) {
-                    const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
-                    
-                    // Filter: Geen transparant, geen wit, geen zeer lichtgrijs
-                    if (a < 128) continue; 
-                    if (r > 230 && g > 230 && b > 230) continue; // Filter "bijna wit"
-
+                    const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+                    if (a < 128 || (r > 230 && g > 230 && b > 230)) continue;
                     const hex = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
                     colorCounts[hex] = (colorCounts[hex] || 0) + 1;
                 }
-                
-                // 2. Sorteer op vaakst voorkomend
-                let sortedHex = Object.keys(colorCounts).sort((a, b) => colorCounts[b] - colorCounts[a]);
-                
-                // 3. De Slimme Selectie
-                // We beginnen ALTIJD met Zwart en Wit
-                let finalPalette = ['#000000', '#FFFFFF']; 
-                
-                // Loop door de gevonden kleuren uit de foto
+
+                const sortedHex = Object.keys(colorCounts).sort((a, b) => colorCounts[b] - colorCounts[a]);
+                const finalPalette = ['#000000', '#FFFFFF'];
+
                 for (let color of sortedHex) {
-                    if (finalPalette.length >= 12) break; // Max 12 kleuren
-
-                    // CHECK: Lijkt deze kleur te veel op wat we al hebben?
-                    // We eisen een minimaal verschil (afstand) van 60 punten
-                    let isDistinct = finalPalette.every(existingColor => {
-                        return getHexDiff(color, existingColor) > 60;
-                    });
-
-                    if (isDistinct) {
-                        finalPalette.push(color);
-                    }
+                    if (finalPalette.length >= 12) break;
+                    if (finalPalette.every(ec => getHexDiff(color, ec) > 60)) finalPalette.push(color);
                 }
-
-                // 4. Hebben we nog geen 12 kleuren? Vul aan met de regenboog!
-                if (finalPalette.length < 12) {
-                    for (let defColor of defaultPalette) {
-                        if (finalPalette.length >= 12) break;
-                        
-                        // Check ook hier of de standaardkleur niet teveel lijkt op wat we al hebben
-                        let isDistinct = finalPalette.every(existingColor => {
-                            return getHexDiff(defColor, existingColor) > 40;
-                        });
-                        
-                        if (isDistinct) {
-                            finalPalette.push(defColor);
-                        }
-                    }
+                for (let defColor of defaultPalette) {
+                    if (finalPalette.length >= 12) break;
+                    if (finalPalette.every(ec => getHexDiff(defColor, ec) > 40)) finalPalette.push(defColor);
                 }
-
                 resolve(finalPalette);
             } catch (e) { resolve(['#000000', '#FFFFFF', ...defaultPalette]); }
         };
@@ -101,128 +82,229 @@ function extractColors(imgSrc) {
     });
 }
 
-// --- 2. SETUP SCHERM ---
+// --- 2. FULL-SCREEN WIZARD ---
 function startDrawingGame() { startDrawingSetup(); }
 
 function startDrawingSetup() {
+    drawState.player = null;
+    drawState.playerEmoji = '🌟';
+    drawState.selectedTheme = null;
+    drawState.selectedImageSrc = null;
+    drawWiz = { step: 1, showCustomInput: false, busy: false };
+    drawRenderWizard();
+}
+
+function drawRenderWizard() {
     const board = document.getElementById('game-board');
-    
-    // Thema knoppen
-    let themeOptions = `
-        <div class="theme-card-btn" onclick="drawSelectSpecificImage('blank', this)">
-            <div class="theme-img-container" style="background:white; border:1px solid #eee;"></div>
-            <div class="btn-label">Wit Blad 📄</div>
-        </div>`;
-        
-    if(typeof memThemes !== 'undefined') {
-        Object.keys(memThemes).forEach(key => {
-            const t = memThemes[key];
-            if(!t.locked && !t.isMix) {
-                 themeOptions += `
-                    <div class="theme-card-btn" onclick="drawShowImageSelection('${key}')">
-                        <div class="theme-img-container"><img src="${t.path}cover.png"></div>
-                        <div class="btn-label">${key.charAt(0).toUpperCase() + key.slice(1)}</div>
-                    </div>`;
-            }
-        });
+    if (!board) return;
+
+    const canFs = Boolean(document.documentElement.requestFullscreen);
+    const totalSteps = drawState.selectedImageSrc === 'blank' ? 3 : 4;
+    const activeDot = (drawState.selectedImageSrc === 'blank' && drawWiz.step === 4) ? 3 : drawWiz.step;
+    const dots = Array.from({ length: totalSteps }, (_, idx) => {
+        const n = idx + 1;
+        return `<span class="mem-wiz-dot ${n === activeDot ? 'active' : (n < activeDot ? 'done' : '')}"></span>`;
+    }).join('');
+
+    let titleHTML = '';
+    let bodyHTML = '';
+
+    if (drawWiz.step === 1) {
+        titleHTML = 'Wie gaat er tekenen?';
+        const cards = getDrawPlayers().map(p => `
+            <button class="mem-wiz-player-btn ${drawState.player === p.name ? 'picked' : ''}"
+                    onclick="drawPickPlayer('${p.name}', '${p.emoji}')">
+                <span class="mem-wiz-emoji">${p.emoji}</span>
+                <span class="mem-wiz-name">${p.name}</span>
+            </button>
+        `).join('');
+
+        const customArea = drawWiz.showCustomInput
+            ? `<div class="mem-wiz-custom-box">
+                   <input type="text" id="draw-custom-name" placeholder="Typ een naam..." maxlength="14"
+                          onkeydown="if(event.key==='Enter') drawAddCustomPlayer()">
+                   <button class="mem-wiz-custom-ok" onclick="drawAddCustomPlayer()">OK</button>
+               </div>`
+            : `<button class="mem-wiz-custom-toggle" onclick="drawToggleCustom()">➕ Andere naam</button>`;
+
+        bodyHTML = `
+            <div class="mem-wiz-player-grid">${cards}</div>
+            <div class="mem-wiz-custom-wrap">${customArea}</div>
+        `;
+    } else if (drawWiz.step === 2) {
+        titleHTML = 'Wat wil je tekenen?';
+        let cardsHTML = `
+            <button class="mem-wiz-theme-btn" onclick="drawPickBlank()">
+                <div class="mem-wiz-theme-img mem-wiz-blank-icon">📄</div>
+                <div class="mem-wiz-theme-label">Wit Blad</div>
+            </button>
+        `;
+
+        if (typeof memThemes !== 'undefined') {
+            Object.keys(memThemes).forEach(key => {
+                const t = memThemes[key];
+                if (!t.locked && !t.isMix) {
+                    const label = t.label || (key.charAt(0).toUpperCase() + key.slice(1));
+                    cardsHTML += `
+                        <button class="mem-wiz-theme-btn" onclick="drawPickTheme('${key}')">
+                            <div class="mem-wiz-theme-img">
+                                <img src="${t.path}cover.png" alt="${label}" onerror="this.src='assets/images/icon.png'">
+                            </div>
+                            <div class="mem-wiz-theme-label">${label}</div>
+                        </button>
+                    `;
+                }
+            });
+        }
+        bodyHTML = `<div class="mem-wiz-theme-grid">${cardsHTML}</div>`;
+    } else if (drawWiz.step === 3) {
+        titleHTML = 'Kies een plaatje!';
+        const t = memThemes[drawState.selectedTheme];
+        let imgsHTML = '';
+        for (let i = 1; i <= 15; i++) {
+            const src = `${t.path}${i}.${t.extension}`;
+            imgsHTML += `
+                <button class="mem-wiz-theme-btn ${drawState.selectedImageSrc === src ? 'selected' : ''}"
+                        onclick="drawPickImage('${src}', this)">
+                    <div class="mem-wiz-theme-img"><img src="${src}" loading="lazy"></div>
+                </button>
+            `;
+        }
+        bodyHTML = `<div class="mem-wiz-theme-grid">${imgsHTML}</div>`;
+    } else {
+        titleHTML = 'Klaar om te tekenen?';
+        const previewHTML = drawState.selectedImageSrc === 'blank'
+            ? `<div class="mem-wiz-ready-theme">
+                   <div class="mem-wiz-theme-img mem-wiz-blank-icon" style="width:150px; height:150px;">📄</div>
+                   <span>Wit Blad</span>
+               </div>`
+            : `<div class="mem-wiz-ready-theme">
+                   <img src="${drawState.selectedImageSrc}" alt="Tekening">
+               </div>`;
+
+        bodyHTML = `
+            <div class="mem-wiz-ready">
+                ${previewHTML}
+                <div class="mem-wiz-ready-pill" style="background:#EC407A">
+                    ${drawState.playerEmoji} ${drawEsc(drawState.player)}
+                </div>
+                <button class="mem-wiz-start-btn" onclick="initDrawing()">🎨 START!</button>
+            </div>
+        `;
     }
 
     board.innerHTML = `
-        <div class="memory-setup">
-            <div class="setup-group">
-                <h3>1. Wie gaat er tekenen?</h3>
-                <div class="name-row">
-                    <button class="player-btn" onclick="drawSelectPerson('Lou', this)">👦🏼 Lou</button>
-                    <button class="player-btn" onclick="drawSelectPerson('Noé', this)">👶🏼 Noé</button>
-                    <button class="player-btn" onclick="drawSelectPerson('Mama', this)">👩🏻 Mama</button>
-                    <button class="player-btn" onclick="drawSelectPerson('Papa', this)">👨🏻 Papa</button>
-                </div>
+        <div class="mem-wiz">
+            <div class="mem-wiz-top">
+                <button class="mem-wiz-back" onclick="drawWizardBack()">
+                    ${drawWiz.step === 1 ? '🏠 Menu' : '⬅️ Terug'}
+                </button>
+                <div class="mem-wiz-dots">${dots}</div>
+                ${canFs
+                    ? `<button class="mem-wiz-fs" onclick="if(typeof memToggleFullscreen==='function') memToggleFullscreen()">⛶</button>`
+                    : `<div class="mem-wiz-spacer"></div>`}
             </div>
-
-            <div class="setup-group" id="draw-theme-group">
-                <h3>2. Kies een Thema</h3>
-                <div class="theme-grid-wrapper">
-                    ${themeOptions}
-                </div>
-            </div>
-
-            <div class="setup-group hidden" id="draw-image-group">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <h3>3. Kies een Plaatje</h3>
-                    <button class="tool-btn" style="padding:5px 10px; font-size:0.8rem;" onclick="drawShowThemes()">⬅ Terug</button>
-                </div>
-                <div class="theme-grid-wrapper" id="draw-image-grid"></div>
-            </div>
-
-            <div class="bottom-actions">
-                <button id="draw-start-btn" class="start-btn" onclick="initDrawing()" disabled>Kies een speler...</button>
-                <button class="tool-btn" onclick="location.reload()">⬅ Menu</button>
-            </div>
+            <div class="mem-wiz-header"><h2>${titleHTML}</h2></div>
+            <div class="mem-wiz-body">${bodyHTML}</div>
         </div>
     `;
-    drawState.player = null; drawState.selectedImageSrc = null;
+
+    if (drawWiz.step === 1 && drawWiz.showCustomInput) {
+        const inp = document.getElementById('draw-custom-name');
+        if (inp) inp.focus();
+    }
 }
 
-function drawSelectPerson(name, btn) {
-    if(typeof playSound === 'function') playSound('click');
-    document.querySelectorAll('.player-btn').forEach(b => b.classList.remove('selected-pending'));
-    btn.classList.add('selected-pending');
+function drawPickPlayer(name, emoji) {
+    if (drawWiz.busy) return;
+    drawPlay('pop');
+    drawWiz.busy = true;
     drawState.player = name;
-    checkDrawStart();
+    drawState.playerEmoji = emoji || '🌟';
+    drawWiz.showCustomInput = false;
+    setTimeout(() => {
+        drawWiz.step = 2;
+        drawWiz.busy = false;
+        drawRenderWizard();
+    }, 200);
 }
 
-function drawShowImageSelection(themeKey) {
-    if(typeof playSound === 'function') playSound('click');
-    const t = memThemes[themeKey];
-    const grid = document.getElementById('draw-image-grid');
-    grid.innerHTML = ''; 
-    for(let i=1; i<=15; i++) {
-        const src = `${t.path}${i}.${t.extension}`;
-        grid.innerHTML += `
-            <div class="theme-card-btn full-img" onclick="drawSelectSpecificImage('${src}', this)">
-                <div class="theme-img-container"><img src="${src}"></div>
-            </div>`;
-    }
-    document.getElementById('draw-theme-group').classList.add('hidden');
-    document.getElementById('draw-image-group').classList.remove('hidden');
+function drawToggleCustom() {
+    drawPlay('click');
+    drawWiz.showCustomInput = true;
+    drawRenderWizard();
 }
 
-function drawShowThemes() {
-    if(typeof playSound === 'function') playSound('click');
-    document.getElementById('draw-image-group').classList.add('hidden');
-    document.getElementById('draw-theme-group').classList.remove('hidden');
+function drawAddCustomPlayer() {
+    const inp = document.getElementById('draw-custom-name');
+    if (!inp) return;
+    const name = inp.value.trim();
+    if (name) drawPickPlayer(name, '🌟');
+}
+
+function drawPickBlank() {
+    if (drawWiz.busy) return;
+    drawPlay('pop');
+    drawWiz.busy = true;
+    drawState.selectedTheme = null;
+    drawState.selectedImageSrc = 'blank';
+    setTimeout(() => {
+        drawWiz.step = 4;
+        drawWiz.busy = false;
+        drawRenderWizard();
+    }, 200);
+}
+
+function drawPickTheme(themeKey) {
+    if (drawWiz.busy) return;
+    drawPlay('pop');
+    drawWiz.busy = true;
+    drawState.selectedTheme = themeKey;
     drawState.selectedImageSrc = null;
-    checkDrawStart();
+    setTimeout(() => {
+        drawWiz.step = 3;
+        drawWiz.busy = false;
+        drawRenderWizard();
+    }, 200);
 }
 
-function drawSelectSpecificImage(src, btn) {
-    if(typeof playSound === 'function') playSound('pop');
-    const container = btn.parentElement; 
-    if(container) container.querySelectorAll('.theme-card-btn').forEach(b => b.classList.remove('selected'));
-    else document.querySelectorAll('.theme-card-btn').forEach(b => b.classList.remove('selected'));
-
-    btn.classList.add('selected');
+function drawPickImage(src, btn) {
+    if (drawWiz.busy) return;
+    drawPlay('pop');
+    drawWiz.busy = true;
     drawState.selectedImageSrc = src;
-    checkDrawStart();
+    document.querySelectorAll('.mem-wiz-theme-btn').forEach(b => b.classList.remove('selected'));
+    if (btn) btn.classList.add('selected');
+    setTimeout(() => {
+        drawWiz.step = 4;
+        drawWiz.busy = false;
+        drawRenderWizard();
+    }, 200);
 }
 
-function checkDrawStart() {
-    const btn = document.getElementById('draw-start-btn');
-    if(drawState.player && drawState.selectedImageSrc) {
-        btn.disabled = false; btn.innerText = "START TEKENEN 🎨"; btn.style.transform = "scale(1.05)";
+function drawWizardBack() {
+    if (drawWiz.busy) return;
+    drawPlay('click');
+    if (drawWiz.step === 1) { location.reload(); return; }
+    if (drawWiz.step === 4 && drawState.selectedImageSrc === 'blank') {
+        drawState.selectedImageSrc = null;
+        drawWiz.step = 2;
     } else {
-        btn.disabled = true; btn.innerText = "Kies speler & plaatje..."; btn.style.transform = "scale(1)";
+        drawWiz.step--;
     }
+    drawWiz.showCustomInput = false;
+    drawRenderWizard();
 }
 
 // --- 3. INIT GAME ---
 async function initDrawing() {
+    drawPlay('win');
     const board = document.getElementById('game-board');
     let palette = ['#000000', '#FFFFFF', ...defaultPalette];
     let bgHTML = '';
-    
+
     if (drawState.selectedImageSrc && drawState.selectedImageSrc !== 'blank') {
-        board.innerHTML = `<div style="display:flex; height:100%; justify-content:center; align-items:center; color:white; font-size:1.5rem;">Kleuren kiezen... 🎨</div>`;
+        board.innerHTML = `<div class="mem-wiz"><div class="mem-wiz-body"><div class="mem-wiz-loading">🎨<br>Kleuren mengen...</div></div></div>`;
         palette = await extractColors(drawState.selectedImageSrc);
         bgHTML = `<img src="${drawState.selectedImageSrc}" class="tracing-bg">`;
     }
@@ -236,10 +318,10 @@ async function initDrawing() {
         <div class="drawing-container">
             <div class="drawing-header">
                 <button class="tool-btn" onclick="startDrawingSetup()">⬅ Terug</button>
-                <div class="player-tag">${drawState.player}'s Kunstwerk</div>
+                <div class="player-tag">${drawState.playerEmoji} ${drawEsc(drawState.player)}'s Kunstwerk</div>
                 <button class="action-btn" onclick="saveDrawing()">💾 Opslaan</button>
             </div>
-            
+
             <div class="canvas-wrapper" id="canvas-wrapper">
                 ${bgHTML}
                 <canvas id="draw-canvas"></canvas>
@@ -273,13 +355,13 @@ function setupCanvas() {
     const ctx = canvas.getContext('2d');
     canvas.width = wrapper.clientWidth; canvas.height = wrapper.clientHeight;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    
+
     canvas.addEventListener('mousedown', startPos);
     canvas.addEventListener('mouseup', endPos);
     canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startPos(e.touches[0]); }, {passive: false});
-    canvas.addEventListener('touchend', (e) => { e.preventDefault(); endPos(); }, {passive: false});
-    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e.touches[0]); }, {passive: false});
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startPos(e.touches[0]); }, { passive: false });
+    canvas.addEventListener('touchend', (e) => { e.preventDefault(); endPos(); }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e.touches[0]); }, { passive: false });
 
     function startPos(e) {
         drawState.isDrawing = true;
@@ -297,54 +379,54 @@ function setupCanvas() {
 }
 
 function setDrawColor(color, btn) {
-    if(typeof playSound === 'function') playSound('click');
+    drawPlay('click');
     drawState.color = color;
     document.querySelectorAll('.paint-btn, .eraser-btn').forEach(b => b.classList.remove('active', 'active-tool'));
-    if(btn) btn.classList.add('active');
+    if (btn) btn.classList.add('active');
 }
 
 function setEraser(btn) {
-    if(typeof playSound === 'function') playSound('click');
+    drawPlay('click');
     drawState.color = '#FFFFFF';
     document.querySelectorAll('.paint-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active-tool');
 }
 
 function setLineWidth(width, btn) {
-    if(typeof playSound === 'function') playSound('click');
+    drawPlay('click');
     drawState.lineWidth = width;
     document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
 }
 
 function clearCanvas() {
-    if(confirm("Wil je alles wissen?")) {
-        if(typeof playSound === 'function') playSound('error');
+    if (confirm("Wil je alles wissen?")) {
+        drawPlay('error');
         const canvas = document.getElementById('draw-canvas');
         canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
     }
 }
 
 function saveDrawing() {
-    if(typeof playSound === 'function') playSound('victory');
+    drawPlay('victory');
     const canvas = document.getElementById('draw-canvas');
     const link = document.createElement('a');
     link.download = `Tekening-${drawState.player || 'Kids'}.png`;
-    
+
     const composite = document.createElement('canvas');
     composite.width = canvas.width; composite.height = canvas.height;
     const cCtx = composite.getContext('2d');
-    
+
     cCtx.fillStyle = "#FFFFFF"; cCtx.fillRect(0, 0, composite.width, composite.height);
     const bgImg = document.querySelector('.tracing-bg');
-    if(bgImg) {
+    if (bgImg) {
         cCtx.globalAlpha = 0.3;
         const hRatio = composite.width / bgImg.naturalWidth;
         const vRatio = composite.height / bgImg.naturalHeight;
-        const ratio  = Math.min( hRatio, vRatio );
-        const cx = ( composite.width - bgImg.naturalWidth*ratio ) / 2;
-        const cy = ( composite.height - bgImg.naturalHeight*ratio ) / 2; 
-        cCtx.drawImage(bgImg, 0,0, bgImg.naturalWidth, bgImg.naturalHeight, cx, cy, bgImg.naturalWidth*ratio, bgImg.naturalHeight*ratio);
+        const ratio = Math.min(hRatio, vRatio);
+        const cx = (composite.width - bgImg.naturalWidth * ratio) / 2;
+        const cy = (composite.height - bgImg.naturalHeight * ratio) / 2;
+        cCtx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, bgImg.naturalHeight, cx, cy, bgImg.naturalWidth * ratio, bgImg.naturalHeight * ratio);
         cCtx.globalAlpha = 1.0;
     }
     cCtx.drawImage(canvas, 0, 0);
