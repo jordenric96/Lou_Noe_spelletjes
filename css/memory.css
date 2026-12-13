@@ -625,3 +625,126 @@
     transform: translateY(2px);
     box-shadow: 0 1px 0 #cfd8dc;
 }
+
+
+/* === KINDVRIENDELIJKE STARTPAGINA (MEMORY-STIJL) === */
+html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background: linear-gradient(145deg, #E3F2FD 0%, #FFF8E1 52%, #E8F5E9 100%);
+    font-family: 'Fredoka One', cursive, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+#main-menu {
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)) 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+#main-menu h3 {
+    margin: 0 0 18px 0;
+    text-align: center;
+    font-size: clamp(1.7rem, 5.5vw, 2.8rem);
+    line-height: 1.25;
+    color: #263238;
+    text-shadow: 0 3px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Tussenstand knop */
+.leaderboard-btn-container {
+    margin-bottom: 22px;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.leaderboard-btn {
+    background: linear-gradient(180deg, #FFCA28 0%, #FFA000 100%);
+    color: #ffffff;
+    border: 5px solid #ffffff;
+    border-radius: 999px;
+    padding: 12px 30px;
+    font-family: inherit;
+    font-size: clamp(1.1rem, 3.5vw, 1.45rem);
+    cursor: pointer;
+    box-shadow: 0 7px 0 #E65100, 0 12px 22px rgba(230, 81, 0, 0.22);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.leaderboard-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 3px 0 #E65100;
+}
+
+/* Spelletjes grid */
+.game-selection {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+}
+
+@media (max-width: 560px) {
+    .game-selection {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+}
+
+.game-card {
+    background: #42A5F5;
+    color: #ffffff;
+    border: 5px solid #ffffff;
+    border-radius: 26px;
+    padding: 20px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16);
+    transition: transform 0.12s, box-shadow 0.12s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.game-card:active {
+    transform: scale(0.95) translateY(4px);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+}
+
+.game-icon {
+    font-size: clamp(2.8rem, 8vw, 4rem);
+    line-height: 1.05;
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.15));
+}
+
+.game-title {
+    font-size: clamp(1.15rem, 3.4vw, 1.5rem);
+    text-align: center;
+    color: #ffffff;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+}
+
+/* Eigen vrolijke kleur per spelletje */
+.game-card:nth-child(1) { background: #42A5F5; } /* Memory */
+.game-card:nth-child(2) { background: #AB47BC; } /* Simon */
+.game-card:nth-child(3) { background: #FFA726; } /* Vang ze! */
+.game-card:nth-child(4) { background: #EF5350; } /* 4 op een Rij */
+.game-card:nth-child(5) { background: #66BB6A; } /* Puzzel */
+.game-card:nth-child(6) { background: #5C6BC0; } /* Wie is het? */
+.game-card:nth-child(7) { background: #EC407A; } /* Tekenen */
+.game-card:nth-child(8) { background: #26C6DA; } /* Tellen */
+.game-card:nth-child(9) { background: #FFB300; } /* Stickers */
